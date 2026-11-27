@@ -1,3 +1,4 @@
+import AppKit
 import Observation
 import SwiftUI
 
@@ -8,6 +9,9 @@ private final class MusicControlViewState {
     var isDragging: Bool = false
     var volumeValue: Double = 0.7
     var isDraggingVolume: Bool = false
+    var vinylRotation: Double = 0
+    var artworkImage: NSImage? = nil
+    var lastArtworkData: Data? = nil
 }
 
 @MainActor
@@ -64,9 +68,22 @@ private struct MusicControlView: View {
                 viewState.volumeValue = newVol
             }
         }
+        .onChange(of: store.nowPlaying.artworkData) { _, newData in
+            if let data = newData, data != viewState.lastArtworkData {
+                viewState.lastArtworkData = data
+                viewState.artworkImage = NSImage(data: data)
+            } else if newData == nil {
+                viewState.artworkImage = nil
+                viewState.lastArtworkData = nil
+            }
+        }
         .onAppear {
             viewState.seekValue = store.nowPlaying.progress
             viewState.volumeValue = store.volume
+            if let data = store.nowPlaying.artworkData {
+                viewState.artworkImage = NSImage(data: data)
+                viewState.lastArtworkData = data
+            }
             Task { await store.refresh() }
         }
     }
@@ -108,20 +125,7 @@ private struct MusicControlView: View {
 
     private var trackInfoRow: some View {
         HStack(spacing: 12) {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [AccentTone.violet.color.opacity(0.55), AccentTone.blue.color.opacity(0.35)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .frame(width: 44, height: 44)
-                .overlay(
-                    Image(systemName: "music.note")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.75))
-                )
+            artworkView
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(store.nowPlaying.title.isEmpty ? "Unknown Track" : store.nowPlaying.title)
@@ -152,20 +156,93 @@ private struct MusicControlView: View {
         }
     }
 
+    private var artworkView: some View {
+        ZStack {
+            if let image = viewState.artworkImage {
+                Image(nsImage: image)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .frame(width: 44, height: 44)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .rotationEffect(.degrees(store.nowPlaying.isPlaying ? viewState.vinylRotation : 0))
+                    .animation(
+                        store.nowPlaying.isPlaying
+                            ? .linear(duration: 8).repeatForever(autoreverses: false)
+                            : .easeOut(duration: 0.4),
+                        value: store.nowPlaying.isPlaying
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+                    )
+                    .shadow(color: AccentTone.violet.color.opacity(0.4), radius: store.nowPlaying.isPlaying ? 8 : 2)
+            } else {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [AccentTone.violet.color.opacity(0.55), AccentTone.blue.color.opacity(0.35)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 44, height: 44)
+                    .overlay(
+                        Image(systemName: "music.note")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.75))
+                    )
+            }
+
+            // Spinning ring overlay when playing
+            if store.nowPlaying.isPlaying {
+                Circle()
+                    .strokeBorder(
+                        AngularGradient(
+                            colors: [AccentTone.violet.color.opacity(0.8), .clear, AccentTone.blue.color.opacity(0.6), .clear],
+                            center: .center
+                        ),
+                        lineWidth: 2
+                    )
+                    .frame(width: 52, height: 52)
+                    .rotationEffect(.degrees(viewState.vinylRotation))
+                    .animation(.linear(duration: 3).repeatForever(autoreverses: false), value: viewState.vinylRotation)
+            }
+        }
+        .frame(width: 52, height: 52)
+        .onAppear { startVinylRotation() }
+        .onChange(of: store.nowPlaying.isPlaying) { _, isPlaying in
+            if isPlaying { startVinylRotation() }
+        }
+    }
+
+    private func startVinylRotation() {
+        guard store.nowPlaying.isPlaying else { return }
+        viewState.vinylRotation = 0
+        withAnimation(.linear(duration: 8).repeatForever(autoreverses: false)) {
+            viewState.vinylRotation = 360
+        }
+    }
+
     private var equalizerBars: some View {
-        TimelineView(.periodic(from: .now, by: 0.28)) { timeline in
-            let step = Int(timeline.date.timeIntervalSinceReferenceDate / 0.28)
+        TimelineView(.animation(minimumInterval: 0.15)) { timeline in
+            let t = timeline.date.timeIntervalSinceReferenceDate
             HStack(alignment: .bottom, spacing: 2.5) {
-                ForEach(0..<4, id: \.self) { i in
-                    let heights: [CGFloat] = [6, 14, 9, 12]
-                    let h = heights[(step + i) % heights.count]
+                ForEach(0..<5, id: \.self) { i in
+                    let phase = t * (1.8 + Double(i) * 0.4) + Double(i) * 1.1
+                    let h = 4.0 + 11.0 * abs(sin(phase))
                     RoundedRectangle(cornerRadius: 1.5)
-                        .fill(AccentTone.violet.color)
+                        .fill(
+                            LinearGradient(
+                                colors: [AccentTone.violet.color, AccentTone.blue.color.opacity(0.7)],
+                                startPoint: .bottom,
+                                endPoint: .top
+                            )
+                        )
                         .frame(width: 3, height: h)
-                        .animation(.easeInOut(duration: 0.24), value: step)
+                        .animation(.easeInOut(duration: 0.15), value: h)
                 }
             }
-            .frame(width: 20, height: 16, alignment: .bottom)
+            .frame(width: 24, height: 18, alignment: .bottom)
         }
     }
 

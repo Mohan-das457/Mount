@@ -174,7 +174,49 @@ public final class MusicControlService: MusicControlProviding {
         end tell
         """
         guard let raw = await runScript(script) else { return nil }
-        return Self.parseTrackPayload(raw, appName: app)
+        guard var info = Self.parseTrackPayload(raw, appName: app) else { return nil }
+        // Fetch artwork separately for Apple Music
+        if player == .music {
+            info = await attachArtwork(to: info, app: app)
+        }
+        return info
+    }
+
+    private func attachArtwork(to info: NowPlayingInfo, app: String) async -> NowPlayingInfo {
+        let artScript = """
+        tell application "\(app)"
+            try
+                set artData to data of artwork 1 of current track
+                return artData
+            on error
+                return ""
+            end try
+        end tell
+        """
+        let artworkData = await withCheckedContinuation { (continuation: CheckedContinuation<Data?, Never>) in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let script = NSAppleScript(source: artScript)
+                var errorDict: NSDictionary?
+                let result = script?.executeAndReturnError(&errorDict)
+                if let desc = result, desc.descriptorType != typeNull {
+                    continuation.resume(returning: desc.data)
+                } else {
+                    continuation.resume(returning: nil)
+                }
+            }
+        }
+        guard let data = artworkData, !data.isEmpty else { return info }
+        return NowPlayingInfo(
+            title: info.title,
+            artist: info.artist,
+            album: info.album,
+            duration: info.duration,
+            elapsed: info.elapsed,
+            isPlaying: info.isPlaying,
+            sourceApp: info.sourceApp,
+            volume: info.volume,
+            artworkData: data
+        )
     }
 
     @discardableResult
