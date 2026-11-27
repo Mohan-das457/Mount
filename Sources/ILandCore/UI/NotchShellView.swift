@@ -39,19 +39,22 @@ public struct NotchShellView: View {
     public let settings: NotchSettingsStore
     public let widgetContext: WidgetContext
     public let notificationStore: NotificationStore?
+    public let launchAtLogin: LaunchAtLoginController?
 
     public init(
         controller: NotchPanelController,
         registry: WidgetRegistry,
         settings: NotchSettingsStore,
         widgetContext: WidgetContext,
-        notificationStore: NotificationStore? = nil
+        notificationStore: NotificationStore? = nil,
+        launchAtLogin: LaunchAtLoginController? = nil
     ) {
         self.controller = controller
         self.registry = registry
         self.settings = settings
         self.widgetContext = widgetContext
         self.notificationStore = notificationStore
+        self.launchAtLogin = launchAtLogin
     }
 
     public var body: some View {
@@ -216,6 +219,7 @@ public struct NotchShellView: View {
             WidgetSwitcherView(
                 registry: registry,
                 settings: settings,
+                launchAtLogin: launchAtLogin,
                 widgetContext: widgetContext,
                 isShowingSettings: $controller.isShowingSettings,
                 isPinned: $controller.isPinned,

@@ -7,10 +7,16 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
     private var statusItem: NSStatusItem?
     private let panelController: NotchPanelController
     private let registry: WidgetRegistry
+    private let launchAtLogin: LaunchAtLoginController?
 
-    public init(panelController: NotchPanelController, registry: WidgetRegistry) {
+    public init(
+        panelController: NotchPanelController,
+        registry: WidgetRegistry,
+        launchAtLogin: LaunchAtLoginController? = nil
+    ) {
         self.panelController = panelController
         self.registry = registry
+        self.launchAtLogin = launchAtLogin
         super.init()
     }
 
@@ -78,6 +84,21 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         settingsItem.target = self
         menu.addItem(settingsItem)
 
+        if let launchAtLogin {
+            launchAtLogin.refresh()
+            let launchItem = NSMenuItem(
+                title: launchAtLogin.requiresApproval
+                    ? "Launch at Login (Approval Needed…)"
+                    : "Launch at Login",
+                action: #selector(toggleLaunchAtLogin),
+                keyEquivalent: ""
+            )
+            launchItem.target = self
+            launchItem.isEnabled = launchAtLogin.isSupported
+            launchItem.state = launchAtLogin.isEnabled ? .on : .off
+            menu.addItem(launchItem)
+        }
+
         menu.addItem(.separator())
 
         let quitItem = NSMenuItem(
@@ -106,6 +127,15 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
     @objc private func openSettings() {
         panelController.isShowingSettings = true
         panelController.expand(focusKeyWindow: true)
+    }
+
+    @objc private func toggleLaunchAtLogin() {
+        guard let launchAtLogin else { return }
+        if launchAtLogin.requiresApproval {
+            launchAtLogin.openLoginItemsSettings()
+        } else {
+            launchAtLogin.toggle()
+        }
     }
 
     @objc private func quitApp() {

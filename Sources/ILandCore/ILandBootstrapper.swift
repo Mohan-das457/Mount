@@ -17,6 +17,7 @@ public final class ILandCoordinator {
     public let musicControlStore: MusicControlStore
     public let notificationStore: NotificationStore
     public let systemNotificationMonitor: SystemNotificationMonitor
+    public let launchAtLoginController: LaunchAtLoginController
 
     private var alertedMeetingIDs: Set<String> = []
 
@@ -36,6 +37,7 @@ public final class ILandCoordinator {
         self.musicControlStore = MusicControlStore()
         self.notificationStore = NotificationStore()
         self.systemNotificationMonitor = SystemNotificationMonitor(notificationStore: notificationStore)
+        self.launchAtLoginController = LaunchAtLoginController()
 
         // Register all widgets — adding a new one is a single line here.
         registry.register(QuickNotesWidget(store: quickNotesStore))
@@ -49,9 +51,14 @@ public final class ILandCoordinator {
         self.panelController = NotchPanelController(
             registry: registry,
             settings: settingsStore,
-            notificationStore: notificationStore
+            notificationStore: notificationStore,
+            launchAtLogin: launchAtLoginController
         )
-        self.menuBarController = MenuBarController(panelController: panelController, registry: registry)
+        self.menuBarController = MenuBarController(
+            panelController: panelController,
+            registry: registry,
+            launchAtLogin: launchAtLoginController
+        )
 
         wireEventTriggers()
     }

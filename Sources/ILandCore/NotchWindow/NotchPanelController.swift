@@ -25,6 +25,7 @@ public final class NotchPanelController {
     public let registry: WidgetRegistry
     public let settings: NotchSettingsStore
     public var notificationStore: NotificationStore?
+    public var launchAtLogin: LaunchAtLoginController?
 
     private var panel: NotchOverlayPanel?
     private var globalMouseMonitor: Any?
@@ -43,10 +44,16 @@ public final class NotchPanelController {
 
     private var hasInstalledMonitors = false
 
-    public init(registry: WidgetRegistry, settings: NotchSettingsStore, notificationStore: NotificationStore? = nil) {
+    public init(
+        registry: WidgetRegistry,
+        settings: NotchSettingsStore,
+        notificationStore: NotificationStore? = nil,
+        launchAtLogin: LaunchAtLoginController? = nil
+    ) {
         self.registry = registry
         self.settings = settings
         self.notificationStore = notificationStore
+        self.launchAtLogin = launchAtLogin
         let initialScreen = NotchPanelController.preferredScreen()
         if let initialScreen {
             self.geometry = NotchGeometry.from(screen: initialScreen)
@@ -202,7 +209,8 @@ public final class NotchPanelController {
             registry: registry,
             settings: settings,
             widgetContext: context,
-            notificationStore: notificationStore
+            notificationStore: notificationStore,
+            launchAtLogin: launchAtLogin
         )
         let hostingView = NSHostingView(rootView: rootView)
         hostingView.wantsLayer = true

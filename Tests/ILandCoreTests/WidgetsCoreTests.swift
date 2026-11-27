@@ -63,6 +63,25 @@ private final class MockMusicProvider: MusicControlProviding {
 }
 
 @MainActor
+private final class MockLaunchAtLoginService: LaunchAtLoginProviding {
+    var isSupported: Bool = true
+    var storedStatus: LaunchAtLoginStatus = .disabled
+    var openedSettings = false
+
+    func currentStatus() -> LaunchAtLoginStatus {
+        isSupported ? storedStatus : .unsupported
+    }
+
+    func setEnabled(_ enabled: Bool) throws {
+        storedStatus = enabled ? .enabled : .disabled
+    }
+
+    func openSystemSettings() {
+        openedSettings = true
+    }
+}
+
+@MainActor
 @Suite("Starter Widgets")
 struct WidgetsCoreTests {
     @Test("QuickNotesStore trims, pins, persists, and exports markdown")
@@ -313,5 +332,31 @@ struct WidgetsCoreTests {
         #expect(settings.rgbGlowEnabled == true)
         #expect(settings.orderedWidgetIDs == ["quick-notes", "focus-timer"])
         #expect(settings.isEnabled(widgetID: "focus-timer") == false)
+    }
+
+    @Test("LaunchAtLoginController toggles enabled state and handles unsupported/approval status")
+    func launchAtLoginLifecycle() {
+        let service = MockLaunchAtLoginService()
+        let controller = LaunchAtLoginController(service: service)
+
+        #expect(controller.isSupported == true)
+        #expect(controller.isEnabled == false)
+
+        controller.toggle()
+        #expect(controller.isEnabled == true)
+        #expect(controller.status == .enabled)
+
+        controller.toggle()
+        #expect(controller.isEnabled == false)
+
+        service.storedStatus = .requiresApproval
+        controller.refresh()
+        #expect(controller.requiresApproval == true)
+        controller.openLoginItemsSettings()
+        #expect(service.openedSettings == true)
+
+        service.isSupported = false
+        controller.refresh()
+        #expect(controller.status == .unsupported)
     }
 }

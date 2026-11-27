@@ -28,7 +28,8 @@ let package = Package(
                 .linkedFramework("CoreMediaIO"),
                 .linkedFramework("Carbon"),
                 .linkedFramework("UserNotifications"),
-                .linkedFramework("ApplicationServices")
+                .linkedFramework("ApplicationServices"),
+                .linkedFramework("ServiceManagement")
             ]
         ),
         .executableTarget(

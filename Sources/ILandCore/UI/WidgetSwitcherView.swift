@@ -6,6 +6,7 @@ import SwiftUI
 public struct WidgetSwitcherView: View {
     public let registry: WidgetRegistry
     public let settings: NotchSettingsStore?
+    public let launchAtLogin: LaunchAtLoginController?
     public let widgetContext: WidgetContext
     @Binding public var isShowingSettings: Bool
     @Binding public var isPinned: Bool
@@ -16,6 +17,7 @@ public struct WidgetSwitcherView: View {
     public init(
         registry: WidgetRegistry,
         settings: NotchSettingsStore? = nil,
+        launchAtLogin: LaunchAtLoginController? = nil,
         widgetContext: WidgetContext,
         isShowingSettings: Binding<Bool>,
         isPinned: Binding<Bool>,
@@ -23,6 +25,7 @@ public struct WidgetSwitcherView: View {
     ) {
         self.registry = registry
         self.settings = settings
+        self.launchAtLogin = launchAtLogin
         self.widgetContext = widgetContext
         self._isShowingSettings = isShowingSettings
         self._isPinned = isPinned
@@ -182,7 +185,7 @@ public struct WidgetSwitcherView: View {
     @ViewBuilder
     private var activeContentArea: some View {
         if isShowingSettings {
-            WidgetSettingsView(registry: registry, settings: settings)
+            WidgetSettingsView(registry: registry, settings: settings, launchAtLogin: launchAtLogin)
                 .transition(.opacity.combined(with: .scale(scale: 0.98)))
         } else if let activeWidget = registry.activeWidget {
             let transition: AnyTransition = registry.lastSwitchDirection == .forward

@@ -14,7 +14,7 @@ A SwiftUI + AppKit macOS notch overlay app built as a Swift Package with a modul
 
 - **Expand / Collapse**: Hover over the notch, click the notch, use the menu bar icon, or press `⌥Space` (`Option + Space`).
 - **Switch Widgets**: Click a tab in the switcher rail, two-finger horizontal scroll over the top switcher bar, press `⌘[` / `⌘]` (`⌘←` / `⌘→`), or press `⌘1`–`⌘7`.
-- **Pin / Settings**: Click the pin button to keep the notch open while typing, or the sliders button to toggle **RGB Light on Alerts & Calls**, hover expansion, and widget order.
+- **Pin / Settings**: Click the pin button to keep the notch open while typing, or the sliders button to toggle **RGB Light on Alerts & Calls**, **Hover to Expand**, **Launch at Login**, and widget order.
 
 ## Build & Run
 
@@ -37,12 +37,15 @@ Run directly from CLI (note: macOS TCC Calendar & Notification permissions requi
 swift run iland
 ```
 
-Package as a double-clickable `.app` bundle (`build/iland.app` with `LSUIElement` + `Info.plist` usage descriptions):
+Package as a double-clickable `.app` bundle (`build/iland.app` with custom app icon, `LSUIElement`, and `Info.plist` usage descriptions) or a distributable `.dmg` (`build/iland-macOS.dmg`):
 
 ```bash
-chmod +x scripts/build-app.sh
+chmod +x scripts/build-app.sh scripts/build-dmg.sh
 ./scripts/build-app.sh
 open build/iland.app
+
+# Or build a drag-and-drop macOS DMG installer:
+./scripts/build-dmg.sh
 ```
 
 You can also open `Package.swift` directly in Xcode.
