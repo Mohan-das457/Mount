@@ -15,10 +15,12 @@ public final class NotificationPeekWidget: NotchWidgetDefinition {
 
     public let store: NotificationStore
     public let monitor: SystemNotificationMonitor?
+    public weak var settings: NotchSettingsStore?
 
-    public init(store: NotificationStore, monitor: SystemNotificationMonitor? = nil) {
+    public init(store: NotificationStore, monitor: SystemNotificationMonitor? = nil, settings: NotchSettingsStore? = nil) {
         self.store = store
         self.monitor = monitor
+        self.settings = settings
     }
 
     public var compactBadge: CompactStatusBadge? {
@@ -26,13 +28,14 @@ public final class NotificationPeekWidget: NotchWidgetDefinition {
     }
 
     public func makeExpandedView(context: WidgetContext) -> some View {
-        NotificationPeekView(store: store, monitor: monitor)
+        NotificationPeekView(store: store, monitor: monitor, settings: settings)
     }
 }
 
 private struct NotificationPeekView: View {
     let store: NotificationStore
     let monitor: SystemNotificationMonitor?
+    weak var settings: NotchSettingsStore?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -53,6 +56,24 @@ private struct NotificationPeekView: View {
         .onAppear {
             monitor?.refreshPermissionState()
         }
+    }
+
+    private var rgbToggleButton: some View {
+        let isOn = settings?.rgbGlowEnabled ?? true
+        return Button {
+            settings?.rgbGlowEnabled.toggle()
+        } label: {
+            Image(systemName: isOn ? "light.max" : "light.min")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(isOn ? AccentTone.violet.color : .white.opacity(0.38))
+                .frame(width: 24, height: 24)
+                .background(
+                    (isOn ? AccentTone.violet.color.opacity(0.18) : Color.white.opacity(0.07)),
+                    in: RoundedRectangle(cornerRadius: 7)
+                )
+        }
+        .buttonStyle(.plain)
+        .help(isOn ? "RGB Light ON — tap to turn off" : "RGB Light OFF — tap to turn on")
     }
 
     private var headerBar: some View {
@@ -102,6 +123,10 @@ private struct NotificationPeekView: View {
             Spacer()
 
             HStack(spacing: 4) {
+                if settings != nil {
+                    rgbToggleButton
+                }
+
                 demoButton("phone.fill", kind: .call, tip: "Test Call RGB")
                 demoButton("bubble.left.fill", kind: .message, tip: "Test Message RGB")
                 demoButton("bell.fill", kind: .reminder, tip: "Test Alert RGB")

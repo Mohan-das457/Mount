@@ -6,13 +6,15 @@ public enum NotificationKind: String, Equatable, Sendable {
     case message
     case reminder
     case general
+    case music
 
     public var icon: String {
         switch self {
-        case .call: "phone.fill"
-        case .message: "bubble.left.fill"
+        case .call:     "phone.fill"
+        case .message:  "bubble.left.fill"
         case .reminder: "bell.fill"
-        case .general: "app.badge.fill"
+        case .general:  "app.badge.fill"
+        case .music:    "music.note"
         }
     }
 }
@@ -73,10 +75,11 @@ public struct RGBGlowProfile: Equatable, Sendable {
 public enum RGBGlow {
     public static func color(for kind: NotificationKind) -> AccentTone {
         switch kind {
-        case .call: .emerald
-        case .message: .blue
+        case .call:     .emerald
+        case .message:  .blue
         case .reminder: .amber
-        case .general: .violet
+        case .general:  .violet
+        case .music:    .violet
         }
     }
 
@@ -113,6 +116,14 @@ public enum RGBGlow {
                 durationSeconds: 4.5,
                 rotationDegreesPerSecond: 75,
                 intensity: 0.85
+            )
+        case .music:
+            return RGBGlowProfile(
+                tone: .violet,
+                kind: .music,
+                durationSeconds: 4.0,
+                rotationDegreesPerSecond: 60,
+                intensity: 0.80
             )
         }
     }
@@ -232,6 +243,12 @@ public final class NotificationStore {
         }
     }
 
+    /// Re-fires the RGB glow for the given kind without ingesting a new notification.
+    /// Use for retriggering call glow when mic/camera re-activates during an ongoing call.
+    public func retriggerGlow(for kind: NotificationKind) {
+        triggerGlow(for: kind)
+    }
+
     public func stopGlow() {
         glowTask?.cancel()
         glowTask = nil
@@ -241,12 +258,13 @@ public final class NotificationStore {
 
     public func injectDemo(_ kind: NotificationKind) {
         let demos: [NotificationKind: (String, String, String)] = [
-            .call: ("FaceTime", "Incoming Call", "Anjali is calling…"),
-            .message: ("Messages", "Anjali", "Hey, are you free tonight?"),
+            .call:     ("FaceTime", "Incoming Call", "Anjali is calling…"),
+            .message:  ("Messages", "Anjali", "Hey, are you free tonight?"),
             .reminder: ("Calendar", "Team Standup", "Starting in 1 minute"),
-            .general: ("Slack", "New mention", "You were mentioned in #dev")
+            .general:  ("Slack", "New mention", "You were mentioned in #dev"),
+            .music:    ("Music", "Now Playing", "Blinding Lights — The Weeknd")
         ]
-        let sample = demos[kind]!
+        guard let sample = demos[kind] else { return }
         ingest(ILandNotification(
             appName: sample.0,
             title: sample.1,

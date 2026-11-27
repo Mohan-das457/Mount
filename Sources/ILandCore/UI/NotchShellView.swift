@@ -38,7 +38,7 @@ public struct NotchShellView: View {
     public let registry: WidgetRegistry
     public let settings: NotchSettingsStore
     public let widgetContext: WidgetContext
-    public let notificationStore: NotificationStore?
+    public var notificationStore: NotificationStore?
     public let launchAtLogin: LaunchAtLoginController?
 
     public init(

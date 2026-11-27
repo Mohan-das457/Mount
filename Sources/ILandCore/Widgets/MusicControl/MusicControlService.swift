@@ -199,12 +199,15 @@ public final class MusicControlStore {
     public private(set) var isSeeking: Bool = false
 
     private let provider: MusicControlProviding
+    private weak var notificationStore: NotificationStore?
     private var refreshTask: Task<Void, Never>?
     private var musicObserver: NSObjectProtocol?
     private var spotifyObserver: NSObjectProtocol?
+    private var lastGlowedTrack: String = ""
 
-    public init(provider: MusicControlProviding = MusicControlService()) {
+    public init(provider: MusicControlProviding = MusicControlService(), notificationStore: NotificationStore? = nil) {
         self.provider = provider
+        self.notificationStore = notificationStore
     }
 
     public func startMonitoring() {
@@ -252,12 +255,20 @@ public final class MusicControlStore {
 
     public func refresh() async {
         let info = await provider.fetchNowPlaying(preferredApp: activeApp)
+        let wasPlaying = nowPlaying.isPlaying
+        let previousTrack = nowPlaying.title
         nowPlaying = info
         if !info.sourceApp.isEmpty {
             activeApp = info.sourceApp
         }
         if let vol = info.volume {
             volume = vol
+        }
+        // Trigger RGB glow when a new track starts playing
+        let trackKey = "\(info.title)|\(info.sourceApp)"
+        if info.isPlaying && !info.isEmpty && (trackKey != lastGlowedTrack || (!wasPlaying && info.isPlaying) || info.title != previousTrack) {
+            lastGlowedTrack = trackKey
+            notificationStore?.triggerGlow(for: .music)
         }
     }
 
