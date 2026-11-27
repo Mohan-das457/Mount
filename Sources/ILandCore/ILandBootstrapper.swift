@@ -17,6 +17,10 @@ public final class ILandCoordinator {
     public let musicControlStore: MusicControlStore
     public let notificationStore: NotificationStore
     public let systemNotificationMonitor: SystemNotificationMonitor
+    public let systemStatsStore: SystemStatsStore
+    public let batteryStore: BatteryStore
+    public let miniCalculatorStore: MiniCalculatorStore
+    public let shortcutLauncherStore: ShortcutLauncherStore
     public let launchAtLoginController: LaunchAtLoginController
 
     private var alertedMeetingIDs: Set<String> = []
@@ -37,6 +41,12 @@ public final class ILandCoordinator {
         self.musicControlStore = MusicControlStore()
         self.notificationStore = NotificationStore()
         self.systemNotificationMonitor = SystemNotificationMonitor(notificationStore: notificationStore)
+        self.systemStatsStore = SystemStatsStore()
+        self.batteryStore = BatteryStore()
+        self.miniCalculatorStore = MiniCalculatorStore()
+        self.shortcutLauncherStore = ShortcutLauncherStore(
+            storageURL: supportDirectory.appendingPathComponent("shortcuts.json")
+        )
         self.launchAtLoginController = LaunchAtLoginController()
 
         // Register all widgets — adding a new one is a single line here.
@@ -47,6 +57,10 @@ public final class ILandCoordinator {
         registry.register(FocusTimerWidget(store: focusTimerStore))
         registry.register(MusicControlWidget(store: musicControlStore))
         registry.register(NotificationPeekWidget(store: notificationStore, monitor: systemNotificationMonitor))
+        registry.register(SystemStatsWidget(store: systemStatsStore))
+        registry.register(BatteryWidget(store: batteryStore))
+        registry.register(MiniCalculatorWidget(store: miniCalculatorStore))
+        registry.register(ShortcutLauncherWidget(store: shortcutLauncherStore))
 
         self.panelController = NotchPanelController(
             registry: registry,
@@ -69,6 +83,8 @@ public final class ILandCoordinator {
         micCameraStore.startMonitoring()
         musicControlStore.startMonitoring()
         systemNotificationMonitor.start()
+        systemStatsStore.startMonitoring()
+        batteryStore.startMonitoring()
         panelController.start()
         menuBarController.start()
     }
@@ -80,6 +96,8 @@ public final class ILandCoordinator {
         focusTimerStore.pause()
         musicControlStore.stopMonitoring()
         systemNotificationMonitor.stop()
+        systemStatsStore.stopMonitoring()
+        batteryStore.stopMonitoring()
         panelController.stop()
     }
 
@@ -110,6 +128,18 @@ public final class ILandCoordinator {
                     kind: .reminder
                 ),
                 deduplicationWindowSeconds: 120
+            )
+        }
+
+        batteryStore.onLowBatteryWarning = { [weak self] percentage in
+            self?.notificationStore.ingest(
+                ILandNotification(
+                    appName: "Battery",
+                    title: "Low Battery (\(percentage)%)",
+                    body: "Connect your Mac to power.",
+                    kind: .reminder
+                ),
+                deduplicationWindowSeconds: 300
             )
         }
     }

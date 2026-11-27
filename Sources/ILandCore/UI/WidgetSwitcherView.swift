@@ -61,13 +61,22 @@ public struct WidgetSwitcherView: View {
                 .help("Previous Widget (⌘[)")
             }
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) {
-                    ForEach(registry.enabledWidgets) { widget in
-                        switcherTab(for: widget)
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 4) {
+                        ForEach(registry.enabledWidgets) { widget in
+                            switcherTab(for: widget)
+                                .id(widget.id)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                .onChange(of: registry.activeWidgetID) { _, newID in
+                    guard let newID else { return }
+                    withAnimation(.easeInOut(duration: 0.22)) {
+                        proxy.scrollTo(newID, anchor: .center)
                     }
                 }
-                .padding(.vertical, 2)
             }
 
             if !isShowingSettings {

@@ -29,7 +29,8 @@ let package = Package(
                 .linkedFramework("Carbon"),
                 .linkedFramework("UserNotifications"),
                 .linkedFramework("ApplicationServices"),
-                .linkedFramework("ServiceManagement")
+                .linkedFramework("ServiceManagement"),
+                .linkedFramework("IOKit")
             ]
         ),
         .executableTarget(

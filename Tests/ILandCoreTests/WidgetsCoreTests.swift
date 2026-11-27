@@ -82,6 +82,18 @@ private final class MockLaunchAtLoginService: LaunchAtLoginProviding {
 }
 
 @MainActor
+private final class MockSystemStatsProvider: SystemStatsProviding {
+    var nextSnapshot = SystemStatsSnapshot()
+    func sample(at now: Date) -> SystemStatsSnapshot { nextSnapshot }
+}
+
+@MainActor
+private final class MockBatteryProvider: BatteryProviding {
+    var nextSnapshot = BatterySnapshot()
+    func currentSnapshot() -> BatterySnapshot { nextSnapshot }
+}
+
+@MainActor
 @Suite("Starter Widgets")
 struct WidgetsCoreTests {
     @Test("QuickNotesStore trims, pins, persists, and exports markdown")
@@ -358,5 +370,111 @@ struct WidgetsCoreTests {
         service.isSupported = false
         controller.refresh()
         #expect(controller.status == .unsupported)
+    }
+
+    @Test("SystemStatsStore computes memory summary, network rates, and high-CPU notch badge")
+    func systemStatsBehavior() {
+        let provider = MockSystemStatsProvider()
+        provider.nextSnapshot = SystemStatsSnapshot(
+            cpuPercent: 28,
+            memoryUsedBytes: 8 * 1_073_741_824,
+            memoryTotalBytes: 16 * 1_073_741_824,
+            downloadBytesPerSec: 2_621_440,
+            uploadBytesPerSec: 512_000,
+            thermal: .nominal
+        )
+        let store = SystemStatsStore(provider: provider)
+        #expect(store.snapshot.memoryPercent == 50)
+        #expect(store.snapshot.formattedMemorySummary == "8.0 / 16 GB")
+        #expect(SystemStatsSnapshot.formatRate(provider.nextSnapshot.downloadBytesPerSec) == "2.5 MB/s")
+        #expect(store.compactBadge == nil)
+
+        store.pinBadgeToNotch = true
+        #expect(store.compactBadge?.text == "28%")
+
+        store.pinBadgeToNotch = false
+        provider.nextSnapshot = SystemStatsSnapshot(cpuPercent: 86, thermal: .serious)
+        store.refresh()
+        #expect(store.compactBadge?.tone == .coral)
+        #expect(store.compactBadge?.isPulsing == true)
+    }
+
+    @Test("BatteryStore formats durations, emits single low-battery warning, and resets on AC")
+    func batteryStoreLifecycle() {
+        let provider = MockBatteryProvider()
+        provider.nextSnapshot = BatterySnapshot(
+            hasBattery: true,
+            percentage: 48,
+            isCharging: false,
+            isCharged: false,
+            powerSource: .battery,
+            minutesRemaining: 138
+        )
+        var warnings: [Int] = []
+        let store = BatteryStore(provider: provider)
+        store.onLowBatteryWarning = { warnings.append($0) }
+
+        #expect(store.snapshot.statusDescription == "2h 18m remaining")
+        #expect(store.compactBadge == nil)
+
+        provider.nextSnapshot = BatterySnapshot(
+            hasBattery: true,
+            percentage: 14,
+            isCharging: false,
+            isCharged: false,
+            powerSource: .battery
+        )
+        store.refresh()
+        store.refresh()
+        #expect(warnings == [14])
+        #expect(store.compactBadge?.tone == .coral)
+
+        provider.nextSnapshot = BatterySnapshot(
+            hasBattery: true,
+            percentage: 19,
+            isCharging: true,
+            isCharged: false,
+            powerSource: .acPower,
+            minutesRemaining: 55
+        )
+        store.refresh()
+        #expect(store.compactBadge?.systemImage == "bolt.fill")
+        #expect(store.snapshot.statusDescription == "Charging • 55m to full")
+    }
+
+    @Test("MiniCalculatorEngine evaluates math, percentages, conversions, and partial expressions safely")
+    func miniCalculatorEvaluations() {
+        #expect(MiniCalculatorEngine.evaluate("18% of 2400")?.formattedValue == "432")
+        #expect(MiniCalculatorEngine.evaluate("200 + 15%")?.formattedValue == "230")
+        #expect(MiniCalculatorEngine.evaluate("5kg to lb")?.formattedValue == "11.0231 lb")
+        #expect(MiniCalculatorEngine.evaluate("100c to f")?.formattedValue == "212 °F")
+        #expect(MiniCalculatorEngine.evaluate("2gb to mb")?.formattedValue == "2048 MB")
+        #expect(MiniCalculatorEngine.evaluate("(12 + 8) * 3 - 4")?.formattedValue == "56")
+        #expect(MiniCalculatorEngine.evaluate("18 * (") == nil)
+
+        let store = MiniCalculatorStore()
+        store.query = "5kg to lb"
+        store.commitCurrentResult()
+        #expect(store.history.count == 1)
+    }
+
+    @Test("ShortcutLauncherStore persists added/removed shortcuts cleanly")
+    func shortcutLauncherPersistence() {
+        let tempURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("iland-shortcuts-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: tempURL) }
+
+        let store = ShortcutLauncherStore(storageURL: tempURL, seedDefaults: false)
+        let added = store.addCustom(title: "Localhost", target: "https://example.com", kind: .url)
+        #expect(added != nil)
+        #expect(store.items.count == 1)
+
+        let reloaded = ShortcutLauncherStore(storageURL: tempURL, seedDefaults: false)
+        #expect(reloaded.items.map(\.title) == ["Localhost"])
+
+        if let id = reloaded.items.first?.id {
+            reloaded.removeItem(id: id)
+        }
+        #expect(reloaded.items.isEmpty)
     }
 }
