@@ -17,8 +17,13 @@ if [[ ! -f "$ICON_PATH" ]]; then
 fi
 
 echo "Building release binary..."
-swift build -c release --package-path "$ROOT_DIR"
-BIN_PATH="$(swift build -c release --show-bin-path --package-path "$ROOT_DIR")/${APP_NAME}"
+if [[ "${UNIVERSAL:-0}" == "1" ]]; then
+    swift build -c release --arch arm64 --arch x86_64 --package-path "$ROOT_DIR"
+    BIN_PATH="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path --package-path "$ROOT_DIR")/${APP_NAME}"
+else
+    swift build -c release --package-path "$ROOT_DIR"
+    BIN_PATH="$(swift build -c release --show-bin-path --package-path "$ROOT_DIR")/${APP_NAME}"
+fi
 
 rm -rf "$APP_BUNDLE"
 mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
