@@ -14,6 +14,11 @@ public final class ILandCoordinator {
     public let clipboardStore: ClipboardHistoryStore
     public let micCameraStore: MicCameraStore
     public let focusTimerStore: FocusTimerStore
+    public let musicControlStore: MusicControlStore
+    public let notificationStore: NotificationStore
+    public let systemNotificationMonitor: SystemNotificationMonitor
+
+    private var alertedMeetingIDs: Set<String> = []
 
     public init(supportDirectory: URL = AppEnvironment.applicationSupportDirectory) {
         self.settingsStore = NotchSettingsStore(
@@ -28,22 +33,35 @@ public final class ILandCoordinator {
         self.clipboardStore = ClipboardHistoryStore()
         self.micCameraStore = MicCameraStore()
         self.focusTimerStore = FocusTimerStore()
+        self.musicControlStore = MusicControlStore()
+        self.notificationStore = NotificationStore()
+        self.systemNotificationMonitor = SystemNotificationMonitor(notificationStore: notificationStore)
 
-        // Register the 5 starter widgets — adding a new widget is a single line here.
+        // Register all widgets — adding a new one is a single line here.
         registry.register(QuickNotesWidget(store: quickNotesStore))
         registry.register(MeetingGlanceWidget(store: meetingGlanceStore))
         registry.register(ClipboardHistoryWidget(store: clipboardStore))
         registry.register(MicCameraWidget(store: micCameraStore))
         registry.register(FocusTimerWidget(store: focusTimerStore))
+        registry.register(MusicControlWidget(store: musicControlStore))
+        registry.register(NotificationPeekWidget(store: notificationStore, monitor: systemNotificationMonitor))
 
-        self.panelController = NotchPanelController(registry: registry, settings: settingsStore)
+        self.panelController = NotchPanelController(
+            registry: registry,
+            settings: settingsStore,
+            notificationStore: notificationStore
+        )
         self.menuBarController = MenuBarController(panelController: panelController, registry: registry)
+
+        wireEventTriggers()
     }
 
     public func start() {
         clipboardStore.startMonitoring()
         meetingGlanceStore.startMonitoring()
         micCameraStore.startMonitoring()
+        musicControlStore.startMonitoring()
+        systemNotificationMonitor.start()
         panelController.start()
         menuBarController.start()
     }
@@ -53,6 +71,39 @@ public final class ILandCoordinator {
         meetingGlanceStore.stopMonitoring()
         micCameraStore.stopMonitoring()
         focusTimerStore.pause()
+        musicControlStore.stopMonitoring()
+        systemNotificationMonitor.stop()
         panelController.stop()
+    }
+
+    private func wireEventTriggers() {
+        micCameraStore.onCallActivated = { [weak self] kind, deviceName in
+            self?.systemNotificationMonitor.handleHardwareCallActivated(kind: kind, deviceName: deviceName)
+        }
+
+        focusTimerStore.onTimerCompleted = { [weak self] title, isBreak in
+            self?.notificationStore.ingest(
+                ILandNotification(
+                    appName: "Focus Timer",
+                    title: isBreak ? "Break Complete" : "Focus Session Complete",
+                    body: "\(title) finished.",
+                    kind: .reminder
+                )
+            )
+        }
+
+        meetingGlanceStore.onImminentMeeting = { [weak self] event in
+            guard let self, !self.alertedMeetingIDs.contains(event.id) else { return }
+            self.alertedMeetingIDs.insert(event.id)
+            self.notificationStore.ingest(
+                ILandNotification(
+                    appName: event.calendarTitle,
+                    title: "Starting Soon: \(event.title)",
+                    body: event.meetingURL?.host ?? (event.location ?? "Calendar event"),
+                    kind: .reminder
+                ),
+                deduplicationWindowSeconds: 120
+            )
+        }
     }
 }

@@ -24,6 +24,7 @@ public final class NotchPanelController {
 
     public let registry: WidgetRegistry
     public let settings: NotchSettingsStore
+    public var notificationStore: NotificationStore?
 
     private var panel: NotchOverlayPanel?
     private var globalMouseMonitor: Any?
@@ -42,9 +43,10 @@ public final class NotchPanelController {
 
     private var hasInstalledMonitors = false
 
-    public init(registry: WidgetRegistry, settings: NotchSettingsStore) {
+    public init(registry: WidgetRegistry, settings: NotchSettingsStore, notificationStore: NotificationStore? = nil) {
         self.registry = registry
         self.settings = settings
+        self.notificationStore = notificationStore
         let initialScreen = NotchPanelController.preferredScreen()
         if let initialScreen {
             self.geometry = NotchGeometry.from(screen: initialScreen)
@@ -156,12 +158,12 @@ public final class NotchPanelController {
     }
 
     private func activeBadgesPresent() -> (left: Bool, right: Bool) {
-        guard settings.showAmbientStatusInNotch else { return (false, false) }
-        let enabled = registry.enabledWidgets
-        let left = enabled.contains { $0.id == "mic-camera" && $0.compactBadge != nil }
-            || enabled.contains { $0.compactBadge != nil }
-        let right = enabled.contains { $0.id != "mic-camera" && $0.compactBadge != nil }
-        return (left, right)
+        let badges = AmbientBadgeLayout.badges(
+            from: registry,
+            showAmbient: settings.showAmbientStatusInNotch,
+            isNotificationGlowing: notificationStore?.isGlowing ?? false
+        )
+        return (badges.left != nil, badges.right != nil)
     }
 
     private static func preferredScreen() -> NSScreen? {
@@ -199,7 +201,8 @@ public final class NotchPanelController {
             controller: self,
             registry: registry,
             settings: settings,
-            widgetContext: context
+            widgetContext: context,
+            notificationStore: notificationStore
         )
         let hostingView = NSHostingView(rootView: rootView)
         hostingView.wantsLayer = true

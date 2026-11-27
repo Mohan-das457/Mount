@@ -1,18 +1,20 @@
 # iland — Modular macOS Notch Widget App
 
-A SwiftUI + AppKit macOS notch overlay app built as a Swift Package with a modular widget switcher and the five starter widgets:
+A SwiftUI + AppKit macOS notch overlay app built as a Swift Package with a modular widget switcher, live RGB notch lighting, and seven built-in widgets:
 
 1. **Quick Notes** (`quick-notes`) — Capture quick lines in the notch, pin notes, copy, or export to `~/Documents/iland-notes.md`.
-2. **Meeting Glance** (`meeting-glance`) — Live EventKit calendar integration with countdown badges and one-click Zoom/Meet/Teams/Webex join buttons (plus a `Preview` mode when running unbundled).
+2. **Meeting Glance** (`meeting-glance`) — Live EventKit calendar integration with countdown badges, 1-minute start alerts, and one-click Zoom/Meet/Teams/Webex join buttons (plus a `Preview` mode when running unbundled).
 3. **Clipboard History** (`clipboard-history`) — Background pasteboard history with search, pin, copy-back, and automatic deduplication.
 4. **Mic & Camera Indicator** (`mic-camera`) — Live CoreAudio + CoreMediaIO hardware monitoring with ambient notch indicator badges, default input mute toggle, and event log.
-5. **Focus Timer** (`focus-timer`) — Pomodoro/deep-work presets (`15m`, `25m`, `45m`, `5m Break`), progress ring, completion sound, and live ambient countdown badge.
+5. **Focus Timer** (`focus-timer`) — Pomodoro/deep-work presets (`15m`, `25m`, `45m`, `5m Break`), progress ring, completion alerts + sound, and live ambient countdown badge.
+6. **Music Controls** (`music-control`) — Control Apple Music or Spotify directly from the notch with live track info, equalizer bars, interactive seek bar, play/pause, skip, and volume control.
+7. **Notifications & RGB Notch Light** (`notification-peek`) — Shows incoming notifications and active calls (from Mic/Camera hardware call detection, Focus Timer/Calendar alerts, and optional Accessibility Notification Center banner capture) while illuminating the notch perimeter with an animated **RGB rainbow edge light**.
 
 ## Controls
 
 - **Expand / Collapse**: Hover over the notch, click the notch, use the menu bar icon, or press `⌥Space` (`Option + Space`).
-- **Switch Widgets**: Click a tab in the switcher rail, two-finger horizontal scroll over the top switcher bar, press `⌘[` / `⌘]` (`⌘←` / `⌘→`), or press `⌘1`–`⌘5`.
-- **Pin / Settings**: Click the pin button to keep the notch open while typing, or the sliders button to enable/disable and reorder widgets.
+- **Switch Widgets**: Click a tab in the switcher rail, two-finger horizontal scroll over the top switcher bar, press `⌘[` / `⌘]` (`⌘←` / `⌘→`), or press `⌘1`–`⌘7`.
+- **Pin / Settings**: Click the pin button to keep the notch open while typing, or the sliders button to toggle **RGB Light on Alerts & Calls**, hover expansion, and widget order.
 
 ## Build & Run
 
@@ -35,7 +37,7 @@ Run directly from CLI (note: macOS TCC Calendar & Notification permissions requi
 swift run iland
 ```
 
-Package as a double-clickable `.app` bundle (`build/iland.app` with `LSUIElement` + Calendar `Info.plist` usage descriptions):
+Package as a double-clickable `.app` bundle (`build/iland.app` with `LSUIElement` + `Info.plist` usage descriptions):
 
 ```bash
 chmod +x scripts/build-app.sh

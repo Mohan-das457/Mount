@@ -45,6 +45,7 @@ public final class FocusTimerStore {
 
     private var timerTask: Task<Void, Never>?
     private let onCompleteSound: () -> Void
+    public var onTimerCompleted: ((_ title: String, _ isBreak: Bool) -> Void)?
 
     public init(
         initialPreset: FocusPreset = .focus25,
@@ -132,6 +133,7 @@ public final class FocusTimerStore {
                 completedSessionsToday += 1
             }
             onCompleteSound()
+            onTimerCompleted?(sessionTitle, selectedPreset.isBreak)
             AppEnvironment.postLocalNotificationIfSupported(
                 title: selectedPreset.isBreak ? "Break Complete" : "Focus Session Complete",
                 body: "\(sessionTitle) finished."

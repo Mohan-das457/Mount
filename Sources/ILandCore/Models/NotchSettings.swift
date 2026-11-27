@@ -12,8 +12,30 @@ public final class NotchSettingsStore {
         public var expandOnHover: Bool = true
         public var collapseDelaySeconds: Double = 0.45
         public var showAmbientStatusInNotch: Bool = true
+        public var rgbGlowEnabled: Bool = true
 
         public init() {}
+
+        enum CodingKeys: String, CodingKey {
+            case orderedWidgetIDs
+            case disabledWidgetIDs
+            case lastSelectedWidgetID
+            case expandOnHover
+            case collapseDelaySeconds
+            case showAmbientStatusInNotch
+            case rgbGlowEnabled
+        }
+
+        public init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            orderedWidgetIDs = try container.decodeIfPresent([WidgetID].self, forKey: .orderedWidgetIDs) ?? []
+            disabledWidgetIDs = try container.decodeIfPresent(Set<WidgetID>.self, forKey: .disabledWidgetIDs) ?? []
+            lastSelectedWidgetID = try container.decodeIfPresent(WidgetID.self, forKey: .lastSelectedWidgetID)
+            expandOnHover = try container.decodeIfPresent(Bool.self, forKey: .expandOnHover) ?? true
+            collapseDelaySeconds = try container.decodeIfPresent(Double.self, forKey: .collapseDelaySeconds) ?? 0.45
+            showAmbientStatusInNotch = try container.decodeIfPresent(Bool.self, forKey: .showAmbientStatusInNotch) ?? true
+            rgbGlowEnabled = try container.decodeIfPresent(Bool.self, forKey: .rgbGlowEnabled) ?? true
+        }
     }
 
     public var state: State {
@@ -55,6 +77,11 @@ public final class NotchSettingsStore {
     public var showAmbientStatusInNotch: Bool {
         get { state.showAmbientStatusInNotch }
         set { state.showAmbientStatusInNotch = newValue }
+    }
+
+    public var rgbGlowEnabled: Bool {
+        get { state.rgbGlowEnabled }
+        set { state.rgbGlowEnabled = newValue }
     }
 
     public func isEnabled(widgetID: WidgetID) -> Bool {

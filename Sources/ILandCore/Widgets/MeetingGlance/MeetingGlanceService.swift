@@ -158,6 +158,7 @@ public final class MeetingGlanceStore {
 
     private let provider: CalendarEventProviding
     private var refreshTask: Task<Void, Never>?
+    public var onImminentMeeting: ((MeetingEvent) -> Void)?
 
     public init(provider: CalendarEventProviding) {
         self.provider = provider
@@ -207,6 +208,14 @@ public final class MeetingGlanceStore {
             ?? referenceDate.addingTimeInterval(86_400)
         events = provider.fetchUpcomingEvents(from: referenceDate.addingTimeInterval(-3600), to: horizonEnd)
             .filter { $0.endDate > referenceDate && !$0.isAllDay }
+
+        for event in events {
+            let secondsUntil = event.startDate.timeIntervalSince(referenceDate)
+            if secondsUntil >= -10 && secondsUntil <= 60 {
+                onImminentMeeting?(event)
+                break
+            }
+        }
     }
 
     public func currentMeeting(at date: Date? = nil) -> MeetingEvent? {

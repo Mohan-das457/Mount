@@ -44,6 +44,8 @@ cat > "$CONTENTS_DIR/Info.plist" << 'EOF'
     <string>iland reads upcoming calendar events to display Meeting Glance countdowns and join links.</string>
     <key>NSCalendarsUsageDescription</key>
     <string>iland reads upcoming calendar events to display Meeting Glance countdowns and join links.</string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>iland controls Apple Music and Spotify playback directly from the notch.</string>
 </dict>
 </plist>
 EOF

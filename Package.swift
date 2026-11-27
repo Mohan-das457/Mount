@@ -27,7 +27,8 @@ let package = Package(
                 .linkedFramework("CoreAudio"),
                 .linkedFramework("CoreMediaIO"),
                 .linkedFramework("Carbon"),
-                .linkedFramework("UserNotifications")
+                .linkedFramework("UserNotifications"),
+                .linkedFramework("ApplicationServices")
             ]
         ),
         .executableTarget(

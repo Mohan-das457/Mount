@@ -344,6 +344,7 @@ public final class MicCameraStore {
 
     private let provider: HardwareActivityProviding
     private var monitorTask: Task<Void, Never>?
+    public var onCallActivated: ((_ kind: HardwareDeviceKind, _ deviceName: String) -> Void)?
 
     public init(provider: HardwareActivityProviding = MacHardwareActivityProvider()) {
         self.provider = provider
@@ -378,6 +379,9 @@ public final class MicCameraStore {
                 isActive: next.isMicActive,
                 timestamp: now
             )
+            if next.isMicActive {
+                onCallActivated?(.microphone, device)
+            }
         }
         if previous.isCameraActive != next.isCameraActive {
             let device = next.activeCameras.first?.name ?? previous.activeCameras.first?.name ?? "Camera"
@@ -387,6 +391,9 @@ public final class MicCameraStore {
                 isActive: next.isCameraActive,
                 timestamp: now
             )
+            if next.isCameraActive {
+                onCallActivated?(.camera, device)
+            }
         }
     }
 

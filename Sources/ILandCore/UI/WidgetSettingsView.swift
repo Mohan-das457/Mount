@@ -1,16 +1,22 @@
 import SwiftUI
 
-/// Settings panel to toggle widgets on/off, reorder them, and adjust notch hover behavior.
+/// Settings panel to toggle widgets on/off, reorder them, and adjust notch RGB/hover behavior.
 public struct WidgetSettingsView: View {
     public let registry: WidgetRegistry
+    public let settings: NotchSettingsStore?
 
-    public init(registry: WidgetRegistry) {
+    public init(registry: WidgetRegistry, settings: NotchSettingsStore? = nil) {
         self.registry = registry
+        self.settings = settings
     }
 
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
+                if let settings {
+                    behaviorSection(settings: settings)
+                }
+
                 HStack {
                     Text("Widgets & Order")
                         .font(.system(size: 12, weight: .semibold))
@@ -30,6 +36,57 @@ public struct WidgetSettingsView: View {
             }
             .padding(.bottom, 4)
         }
+    }
+
+    private func behaviorSection(settings: NotchSettingsStore) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Notch Effects & Behavior")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.85))
+
+            HStack(spacing: 10) {
+                settingToggleRow(
+                    icon: "sparkles",
+                    color: AccentTone.violet.color,
+                    title: "RGB Light on Alerts & Calls",
+                    isOn: Binding(
+                        get: { settings.rgbGlowEnabled },
+                        set: { settings.rgbGlowEnabled = $0 }
+                    )
+                )
+
+                settingToggleRow(
+                    icon: "cursorarrow.motionlines",
+                    color: AccentTone.blue.color,
+                    title: "Hover to Expand",
+                    isOn: Binding(
+                        get: { settings.expandOnHover },
+                        set: { settings.expandOnHover = $0 }
+                    )
+                )
+            }
+        }
+    }
+
+    private func settingToggleRow(icon: String, color: Color, title: String, isOn: Binding<Bool>) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(color)
+            Text(title)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.white.opacity(0.88))
+                .lineLimit(1)
+            Spacer()
+            Toggle("", isOn: isOn)
+                .toggleStyle(.switch)
+                .labelsHidden()
+                .controlSize(.mini)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity)
+        .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
     }
 
     private func widgetRow(widget: AnyNotchWidget, index: Int, total: Int) -> some View {

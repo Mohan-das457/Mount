@@ -5,6 +5,7 @@ import SwiftUI
 /// live status badges, directional slide transitions, and keyboard/scroll navigation.
 public struct WidgetSwitcherView: View {
     public let registry: WidgetRegistry
+    public let settings: NotchSettingsStore?
     public let widgetContext: WidgetContext
     @Binding public var isShowingSettings: Bool
     @Binding public var isPinned: Bool
@@ -14,12 +15,14 @@ public struct WidgetSwitcherView: View {
 
     public init(
         registry: WidgetRegistry,
+        settings: NotchSettingsStore? = nil,
         widgetContext: WidgetContext,
         isShowingSettings: Binding<Bool>,
         isPinned: Binding<Bool>,
         onCollapse: @escaping () -> Void
     ) {
         self.registry = registry
+        self.settings = settings
         self.widgetContext = widgetContext
         self._isShowingSettings = isShowingSettings
         self._isPinned = isPinned
@@ -179,7 +182,7 @@ public struct WidgetSwitcherView: View {
     @ViewBuilder
     private var activeContentArea: some View {
         if isShowingSettings {
-            WidgetSettingsView(registry: registry)
+            WidgetSettingsView(registry: registry, settings: settings)
                 .transition(.opacity.combined(with: .scale(scale: 0.98)))
         } else if let activeWidget = registry.activeWidget {
             let transition: AnyTransition = registry.lastSwitchDirection == .forward

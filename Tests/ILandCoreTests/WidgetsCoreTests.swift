@@ -50,6 +50,19 @@ private final class MockHardwareProvider: HardwareActivityProviding {
 }
 
 @MainActor
+private final class MockMusicProvider: MusicControlProviding {
+    var currentInfo = NowPlayingInfo()
+    var lastCommand: String?
+
+    func fetchNowPlaying(preferredApp: String) async -> NowPlayingInfo { currentInfo }
+    func playPause(app: String) async { lastCommand = "playPause:\(app)" }
+    func nextTrack(app: String) async { lastCommand = "next:\(app)" }
+    func previousTrack(app: String) async { lastCommand = "prev:\(app)" }
+    func seek(to seconds: Double, app: String) async { lastCommand = "seek:\(Int(seconds)):\(app)" }
+    func setVolume(_ volume: Double, app: String) async { lastCommand = "vol:\(Int(volume * 100)):\(app)" }
+}
+
+@MainActor
 @Suite("Starter Widgets")
 struct WidgetsCoreTests {
     @Test("QuickNotesStore trims, pins, persists, and exports markdown")
@@ -222,5 +235,83 @@ struct WidgetsCoreTests {
         }
         #expect(store.completedSessionsToday == 1)
         #expect(soundCount == 2)
+    }
+
+    @Test("MusicControlService parses Music and Spotify payloads and store updates controls")
+    func musicControlLifecycle() async {
+        let appleMusic = MusicControlService.parseTrackPayload(
+            "Starlight|||Muse|||Black Holes|||240.5|||60.2|||true|||80",
+            appName: "Music"
+        )
+        #expect(appleMusic?.title == "Starlight")
+        #expect(appleMusic?.duration == 240.5)
+        #expect(appleMusic?.sourceApp == "Music")
+        #expect(appleMusic?.volume == 0.8)
+
+        let spotify = MusicControlService.parseTrackPayload(
+            "Midnight|||M83|||Hurry Up|||243000|||45,5|||false|||65",
+            appName: "Spotify"
+        )
+        #expect(spotify?.duration == 243.0)
+        #expect(spotify?.elapsed == 45.5)
+        #expect(spotify?.isPlaying == false)
+
+        let provider = MockMusicProvider()
+        provider.currentInfo = spotify!
+        let store = MusicControlStore(provider: provider)
+        await store.refresh()
+        #expect(store.activeApp == "Spotify")
+        #expect(store.compactBadge?.text == "Paused")
+
+        store.togglePlayPause()
+        #expect(store.nowPlaying.isPlaying == true)
+    }
+
+    @Test("NotificationStore triggers RGB glow profiles, classifies calls/messages, and clears cleanly")
+    func notificationAndRGBGlowLifecycle() {
+        #expect(RGBGlow.classify(appName: "FaceTime", title: "Incoming Call", body: "Anjali") == .call)
+        #expect(RGBGlow.classify(appName: "WhatsApp", title: "Alex", body: "Hey!") == .message)
+        #expect(RGBGlow.classify(appName: "Calendar", title: "Standup", body: "In 1 min") == .reminder)
+
+        let store = NotificationStore(autoFadeGlow: false)
+        let notif = ILandNotification(appName: "Messages", title: "Sam", body: "Lunch?", kind: .message)
+        #expect(store.ingest(notif, deduplicationWindowSeconds: 5) == true)
+        #expect(store.ingest(notif, deduplicationWindowSeconds: 5) == false)
+        #expect(store.isGlowing == true)
+        #expect(store.activeGlow?.kind == .message)
+
+        let call = ILandNotification(appName: "FaceTime", title: "Incoming Call", body: "Ravi", kind: .call)
+        store.ingest(call)
+        #expect(store.activeGlow?.kind == .call)
+        #expect(store.activeGlow?.rotationDegreesPerSecond ?? 0 > RGBGlow.profile(for: .message).rotationDegreesPerSecond)
+        #expect(store.compactBadge()?.text == "Call")
+
+        store.dismissAll()
+        #expect(store.unreadCount == 0)
+        #expect(store.isGlowing == false)
+        #expect(store.activeGlow == nil)
+    }
+
+    @Test("NotchSettingsStore decodes legacy JSON without rgbGlowEnabled preserving preferences")
+    func legacySettingsDecode() throws {
+        let tempURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("iland-legacy-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: tempURL) }
+
+        let legacyJSON = """
+        {
+          "collapseDelaySeconds": 0.6,
+          "disabledWidgetIDs": ["focus-timer"],
+          "expandOnHover": false,
+          "orderedWidgetIDs": ["quick-notes", "focus-timer"],
+          "showAmbientStatusInNotch": true
+        }
+        """
+        try Data(legacyJSON.utf8).write(to: tempURL)
+        let settings = NotchSettingsStore(storageURL: tempURL)
+        #expect(settings.expandOnHover == false)
+        #expect(settings.rgbGlowEnabled == true)
+        #expect(settings.orderedWidgetIDs == ["quick-notes", "focus-timer"])
+        #expect(settings.isEnabled(widgetID: "focus-timer") == false)
     }
 }
